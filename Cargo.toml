@@ -2,6 +2,10 @@
 name = "choy"
 version = "0.1.0"
 edition = "2024"
+description = "A high-performance, async distributed task queue and background job processor written in Rust, powered by Tokio and Redis."
 
 [dependencies]
 tokio = "1.53.1"
+choy-macros = { path = "./src/choy-macros" }
+choy-server = { path = "./src/choy-server" }
+inventory = "0.3.24"
