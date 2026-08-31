@@ -7,6 +7,5 @@ description = "A high-performance, async distributed task queue and background j
 [dependencies]
 tokio = "1.53.1"
 choy-macros = { path = "./src/choy-macros" }
-choy-server = { path = "./src/choy-server" }
-inventory = "0.3.24"
 crossbeam = "0.8.4"
+inventory = "0.3.24"

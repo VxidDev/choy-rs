@@ -1,32 +1,42 @@
 pub mod worker;
 
 use crossbeam::queue::SegQueue;
+use std::any::Any;
+use std::collections::HashMap;
 use std::error::Error;
 use std::sync::OnceLock;
+use std::thread::JoinHandle;
 
 pub use choy_macros::harvest;
-pub use choy_server as server;
+
+pub type TaskResult = Result<Box<dyn Any + Send>, Box<dyn Error + Send>>;
 
 pub struct Task {
     pub name: &'static str,
-    pub function: fn() -> Result<(), Box<dyn Error>>,
+    pub function: fn() -> TaskResult,
 }
 
 inventory::collect!(Task);
 
-static QUEUE: OnceLock<SegQueue<&'static Task>> = OnceLock::new();
+pub static QUEUE: OnceLock<SegQueue<&'static Task>> = OnceLock::new();
+pub static REGISTRY: OnceLock<HashMap<&'static str, &'static Task>> = OnceLock::new();
 
-fn init_queue() {
+pub fn init_tasks() {
+    let registry = REGISTRY.get_or_init(|| {
+        inventory::iter::<Task>
+            .into_iter()
+            .map(|task| (task.name, task))
+            .collect()
+    });
+
     let queue = QUEUE.get_or_init(SegQueue::new);
 
-    for task in inventory::iter::<Task> {
+    for task in registry.values() {
         queue.push(task);
     }
 }
 
 pub fn run() {
-    init_queue();
-
     let available_workers = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(1);
@@ -40,4 +50,8 @@ pub fn run() {
     for worker in workers {
         worker.join().unwrap();
     }
+}
+
+pub fn execute(name: &str) -> JoinHandle<TaskResult> {
+    worker::single_task_worker(name)
 }

@@ -1,7 +1,0 @@
-[package]
-name = "choy-server"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-redis = "1.6.0"
